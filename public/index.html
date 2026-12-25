@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Melody - Music Library</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%239333ea'/%3E%3Cstop offset='100%25' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M39 16v21.5a7.5 7.5 0 1 1-4-6.64V22l11-3v7l-7 1.9V16z' fill='%23fff'/%3E%3C/svg%3E">
+
+    <style>
+        :root {
+            --bg: #100e17;
+            --surface: #1b1825;
+            --surface-light: #241e30;
+            --border: #352943;
+            --text: #f8f5fc;
+            --muted: #aaa1b5;
+            --purple: #a855f7;
+            --pink: #ec4899;
+            --accent: #c084fc;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Inter, Arial, sans-serif;
+            background: radial-gradient(circle at top right, #241532 0, var(--bg) 38%);
+            color: var(--text);
+            min-height: 100vh;
+            padding-bottom: 150px;
+        }
+
+        button, input { font: inherit; }
+        button { -webkit-tap-highlight-color: transparent; }
+
+        /* HEADER */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            padding: 18px 6%;
+            background: rgba(25, 21, 34, .9);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            backdrop-filter: blur(18px);
+        }
+
+        .logo {
+            font-size: 29px;
+            font-weight: 800;
+            letter-spacing: -.8px;
+            background: linear-gradient(90deg, var(--purple), var(--pink));
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+
+        .refresh-btn {
+            padding: 11px 20px;
+            border: 0;
+            border-radius: 30px;
+            color: white;
+            background: linear-gradient(100deg, #9333ea, var(--pink));
+            cursor: pointer;
+            font-weight: 700;
+            box-shadow: 0 5px 18px #9333ea35;
+            transition: transform .2s ease, box-shadow .2s ease;
+        }
+        .refresh-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 22px #9333ea55; }
+
+        /* HERO */
+        .hero {
+            position: relative;
+            overflow: hidden;
+            padding: 58px 6% 38px;
+        }
+        .hero h1 {
+            font-size: clamp(30px, 5vw, 44px);
+            line-height: 1.15;
+            margin-bottom: 12px;
+            letter-spacing: -1.2px;
+        }
+        .hero h1 span { color: var(--accent); }
+        .hero p { color: var(--muted); line-height: 1.7; }
+        .hero::after {
+            content: "";
+            position: absolute;
+            width: 280px;
+            height: 280px;
+            right: 8%;
+            top: -60px;
+            border-radius: 50%;
+            background: #a855f71f;
+            filter: blur(75px);
+            pointer-events: none;
+        }
+
+        /* MUSIC SECTION */
+        .section { padding: 20px 6% 60px; }
+        .section h2 { font-size: 25px; margin-bottom: 24px; letter-spacing: -.4px; }
+        #message { color: var(--accent); margin: 20px 0; min-height: 20px; }
+
+        .music-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 22px;
+        }
+
+        /* MUSIC CARD */
+        .music-card {
+            min-width: 0;
+            padding: 13px;
+            background: linear-gradient(145deg, #211b2d, #191622);
+            border: 1px solid var(--border);
+            border-radius: 17px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px #00000024;
+            transition: transform .25s ease, border-color .25s ease, box-shadow .25s ease;
+        }
+        .music-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--purple);
+            box-shadow: 0 12px 30px #9333ea24;
+        }
+        .music-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px #c084fc35, 0 10px 28px #9333ea25; }
+
+        /* Image keeps its own fixed area; the card dimensions/content stay unchanged. */
+        .cover {
+            display: block;
+            width: 100%;
+            height: 190px;
+            object-fit: cover;
+            object-position: center;
+            border-radius: 11px;
+            background: var(--surface-light);
+            cursor: zoom-in;
+            transition: filter .25s ease, transform .35s ease;
+        }
+        .music-card:hover .cover { filter: brightness(1.06); }
+
+        .music-card h3 {
+            margin: 15px 0 7px;
+            font-size: 16px;
+            line-height: 1.4;
+            overflow-wrap: anywhere;
+        }
+        .artist { color: var(--muted); font-size: 13px; margin-bottom: 15px; }
+        .card-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .play-card-btn {
+            flex: 0 0 43px;
+            width: 43px;
+            height: 43px;
+            border: 0;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--purple), var(--pink));
+            color: white;
+            font-size: 19px;
+            cursor: pointer;
+            box-shadow: 0 5px 14px #a855f733;
+            transition: transform .2s ease;
+        }
+        .play-card-btn:hover { transform: scale(1.09); }
+        .card-label { color: #b8a9c9; font-size: 12px; }
+
+        /* BOTTOM MUSIC PLAYER */
+        .player {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            min-height: 125px;
+            padding: 16px 4%;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 1.5fr minmax(0, 1fr);
+            align-items: center;
+            gap: 20px;
+            z-index: 100;
+            background: rgba(27, 23, 36, .94);
+            border-top: 1px solid #49345d;
+            box-shadow: 0 -12px 35px #00000040;
+            backdrop-filter: blur(18px);
+        }
+        .current-song { display: flex; align-items: center; gap: 13px; min-width: 0; }
+        .current-song img {
+            flex: 0 0 62px;
+            width: 62px;
+            height: 62px;
+            object-fit: cover;
+            border-radius: 10px;
+            background: var(--surface-light);
+        }
+        .current-info { min-width: 0; }
+        .current-info h4 {
+            font-size: 14px;
+            margin-bottom: 6px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .current-info p { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        /* PLAYER CONTROLS */
+        .player-center { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; min-width: 0; }
+        .controls { display: flex; align-items: center; justify-content: center; gap: 22px; }
+        .control-btn { border: 0; background: transparent; color: #ddd; font-size: 21px; cursor: pointer; transition: color .2s ease, transform .2s ease; }
+        .control-btn:hover { color: var(--accent); transform: scale(1.08); }
+        .main-play {
+            width: 42px;
+            height: 42px;
+            border: 0;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--purple), var(--pink));
+            color: white;
+            font-size: 19px;
+            cursor: pointer;
+        }
+        .progress-area { display: flex; align-items: center; gap: 10px; width: 100%; }
+        .time { min-width: 35px; color: var(--muted); font-size: 11px; text-align: center; }
+        input[type="range"] { accent-color: var(--accent); cursor: pointer; }
+        #progress { width: 100%; height: 5px; }
+
+        /* VOLUME */
+        .volume-area { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+        .volume-area span { font-size: 19px; }
+        #volume { width: 110px; }
+        .volume-text { color: var(--muted); font-size: 12px; }
+
+        footer { text-align: center; padding: 25px; color: #888; border-top: 1px solid var(--border); }
+
+        /* FULL SCREEN IMAGE VIEWER */
+        .image-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            z-index: 9999;
+            background: #05040a;
+            overflow: hidden;
+        }
+        .image-modal.active { display: block; }
+        .image-modal-content { position: absolute; inset: 0; width: 100%; height: 100%; animation: modalZoom .25s ease-out; }
+        .image-modal-content img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            max-width: none;
+            max-height: none;
+            object-fit: cover;
+            object-position: center;
+            display: block;
+            border: 0;
+            border-radius: 0;
+        }
+        .image-modal-content::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: linear-gradient(to bottom, #000000ad, transparent 30%), linear-gradient(to top, #000000d1, transparent 48%);
+        }
+        .modal-topbar {
+            position: absolute;
+            z-index: 2;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 25px 35px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-brand { font-size: 25px; font-weight: 800; letter-spacing: 2px; color: white; }
+        .close-modal {
+            width: 50px;
+            height: 50px;
+            border: 1px solid #ffffff4d;
+            border-radius: 50%;
+            color: white;
+            background: #ffffff29;
+            backdrop-filter: blur(15px);
+            font-size: 32px;
+            cursor: pointer;
+            transition: .3s;
+        }
+        .close-modal:hover { background: linear-gradient(135deg, #9333ea, var(--pink)); transform: rotate(90deg); }
+        .modal-caption-wrap { position: absolute; z-index: 2; bottom: 8%; left: 7%; right: 7%; color: white; }
+        .modal-eyebrow {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 30px;
+            background: #ffffff26;
+            backdrop-filter: blur(12px);
+            font-size: 12px;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+        }
+        .modal-caption { color: white; font-size: clamp(32px, 6vw, 65px); font-weight: 800; line-height: 1.1; overflow-wrap: anywhere; text-shadow: 0 3px 20px #00000080; }
+        .modal-subcaption { color: #eee; margin-top: 12px; font-size: 16px; }
+        @keyframes modalZoom { from { opacity: 0; transform: scale(1.02); } to { opacity: 1; transform: scale(1); } }
+
+        /* TABLET */
+        @media (max-width: 750px) {
+            .player { grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px 4%; }
+            .player-center { grid-column: 1 / -1; grid-row: 2; }
+            .current-song { grid-column: 1; }
+            .volume-area { grid-column: 2; }
+            .current-song img { flex-basis: 48px; width: 48px; height: 48px; }
+            .hero h1 { font-size: 32px; }
+            .controls { gap: 18px; }
+            body { padding-bottom: 190px; }
+        }
+
+        /* MOBILE */
+        @media (max-width: 600px) {
+            header { padding: 15px 5%; }
+            .logo { font-size: 25px; }
+            .refresh-btn { padding: 10px 14px; font-size: 13px; }
+            .hero { padding: 42px 5% 28px; }
+            .section { padding: 18px 5% 45px; }
+            .section h2 { font-size: 21px; }
+            .modal-topbar { padding: 18px; }
+            .modal-brand { font-size: 21px; }
+            .close-modal { width: 44px; height: 44px; }
+            .modal-caption-wrap { left: 22px; right: 22px; bottom: 7%; }
+        }
+
+        @media (max-width: 450px) {
+            .volume-text { display: none; }
+            #volume { width: 75px; }
+            .music-container { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+            .music-card { padding: 9px; border-radius: 14px; }
+            .cover { height: 145px; border-radius: 9px; }
+            .music-card h3 { font-size: 14px; margin-top: 12px; }
+            .artist { font-size: 12px; }
+            .play-card-btn { flex-basis: 38px; width: 38px; height: 38px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="logo">♫ Melody</div>
+
+        <button class="refresh-btn" onclick="getAllMusic()">
+            ↻ Refresh Music
+        </button>
+    </header>
+
+    <!-- HERO -->
+    <section class="hero">
+        <h1>Your Music, <span>Your World</span></h1>
+        <p>Discover and enjoy music uploaded by your favourite artists.</p>
+    </section>
+
+    <!-- MUSIC SECTION -->
+    <section class="section">
+
+        <h2>Recently Uploaded Music</h2>
+
+        <p id="message">Loading music...</p>
+
+        <div class="music-container" id="musicContainer"></div>
+
+    </section>
+
+    <footer>
+        © 2026 Melody Music Website | Made with ♡
+    </footer>
+
+
+    <!-- FULL SCREEN COVER IMAGE VIEWER -->
+    <div class="image-modal" id="imageModal" aria-hidden="true">
+
+        <div class="image-modal-content">
+
+            <img id="largeImage" src="" alt="Music cover preview">
+
+            <div class="modal-topbar">
+
+                <div class="modal-brand">♫ MELODY</div>
+
+                <button
+                    class="close-modal"
+                    id="closeImageModal"
+                    aria-label="Close image">
+                    ×
+                </button>
+
+            </div>
+
+            <div class="modal-caption-wrap">
+
+                <span class="modal-eyebrow">NOW VIEWING</span>
+
+                <h2 class="modal-caption" id="modalCaption">
+                    Music Title
+                </h2>
+
+                <p class="modal-subcaption" id="modalArtist">
+                    Artist Name
+                </p>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- SINGLE GLOBAL AUDIO PLAYER -->
+    <audio id="audioPlayer" preload="metadata"></audio>
+
+
+    <!-- FIXED BOTTOM PLAYER -->
+    <div class="player">
+
+        <!-- CURRENT SONG -->
+        <div class="current-song">
+
+            <img
+                id="currentImage"
+                src="https://placehold.co/100x100?text=Melody"
+                alt="Current Song"
+            >
+
+            <div class="current-info">
+
+                <h4 id="currentTitle">Select a Song</h4>
+
+                <p id="currentArtist">Melody Player</p>
+
+            </div>
+
+        </div>
+
+
+        <!-- PLAYBACK CONTROLS -->
+        <div class="player-center">
+
+            <div class="controls">
+
+                <button
+                    class="control-btn"
+                    onclick="previousSong()"
+                    title="Previous">
+                    ⏮
+                </button>
+
+                <button
+                    class="main-play"
+                    id="playPauseBtn"
+                    onclick="togglePlay()">
+                    ▶
+                </button>
+
+                <button
+                    class="control-btn"
+                    onclick="nextSong()"
+                    title="Next">
+                    ⏭
+                </button>
+
+            </div>
+
+
+            <!-- SEEK BAR -->
+            <div class="progress-area">
+
+                <span class="time" id="currentTime">0:00</span>
+
+                <input
+                    type="range"
+                    id="progress"
+                    min="0"
+                    max="100"
+                    value="0"
+                >
+
+                <span class="time" id="duration">0:00</span>
+
+            </div>
+
+        </div>
+
+
+        <!-- VOLUME CONTROL -->
+        <div class="volume-area">
+
+            <span>🔊</span>
+
+            <input
+                type="range"
+                id="volume"
+                min="0"
+                max="1"
+                step="0.01"
+                value="0.8"
+            >
+
+            <span class="volume-text">Volume</span>
+
+        </div>
+
+    </div>
+
+
+    <script>
+
+        // BACKEND API
+        const API_URL = "http://localhost:3000/api/music/";
+
+        const audio = document.getElementById("audioPlayer");
+
+        const container = document.getElementById("musicContainer");
+
+        const message = document.getElementById("message");
+
+        const playPauseBtn = document.getElementById("playPauseBtn");
+
+        const progress = document.getElementById("progress");
+
+        const volume = document.getElementById("volume");
+
+        const currentImage = document.getElementById("currentImage");
+
+
+        let musics = [];
+
+        let currentIndex = -1;
+
+
+        // FORMAT TIME
+        function formatTime(seconds) {
+
+            if (!Number.isFinite(seconds)) return "0:00";
+
+            const minutes = Math.floor(seconds / 60);
+
+            const remainingSeconds = Math.floor(seconds % 60);
+
+            return minutes + ":" + String(remainingSeconds).padStart(2, "0");
+
+        }
+
+
+        // FETCH MUSIC FROM BACKEND
+        async function getAllMusic() {
+
+            container.innerHTML = "";
+
+            message.innerText = "Loading music...";
+
+            try {
+
+                const response = await fetch(API_URL);
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || "Music fetch failed");
+                }
+
+                musics = data.musics || [];
+
+                if (musics.length === 0) {
+
+                    message.innerText = "No music found!";
+
+                    return;
+
+                }
+
+                message.innerText = "";
+
+                renderMusic();
+
+            } catch (error) {
+
+                console.error(error);
+
+                message.innerText = error.message;
+
+            }
+
+        }
+
+
+        // RENDER MUSIC CARDS
+        function renderMusic() {
+
+            container.innerHTML = "";
+
+            musics.forEach((song, index) => {
+
+                const card = document.createElement("div");
+
+                card.className = "music-card";
+
+                if (index === currentIndex) {
+                    card.classList.add("active");
+                }
+
+
+                // IMAGE
+                const image = document.createElement("img");
+
+                image.className = "cover";
+
+                image.src = song.image ||
+                    "https://placehold.co/400x300?text=No+Cover";
+
+                image.alt = song.title || "Music Cover";
+
+
+                // OPEN FULL SCREEN IMAGE ON CLICK
+                image.addEventListener("click", () => {
+
+                    openImageModal(
+                        image.src,
+                        song.title || "Music Cover",
+                        song.artist?.username || "Unknown Artist"
+                    );
+
+                });
+
+
+                // IMAGE ERROR
+                image.onerror = function () {
+
+                    this.onerror = null;
+
+                    this.src =
+                        "https://placehold.co/400x300?text=Image+Not+Available";
+
+                };
+
+
+                // TITLE
+                const title = document.createElement("h3");
+
+                title.innerText = song.title || "Unknown Song";
+
+
+                // ARTIST
+                const artist = document.createElement("p");
+
+                artist.className = "artist";
+
+                artist.innerText =
+                    "Artist: " + (song.artist?.username || "Unknown Artist");
+
+
+                // CARD BOTTOM
+                const bottom = document.createElement("div");
+
+                bottom.className = "card-bottom";
+
+
+                const label = document.createElement("span");
+
+                label.className = "card-label";
+
+                label.innerText = "Melody Music";
+
+
+                // PLAY BUTTON
+                const button = document.createElement("button");
+
+                button.className = "play-card-btn";
+
+                button.innerText =
+                    index === currentIndex && !audio.paused ? "Ⅱ" : "▶";
+
+                button.onclick = () => {
+
+                    if (index === currentIndex) {
+
+                        togglePlay();
+
+                    } else {
+
+                        playSong(index);
+
+                    }
+
+                };
+
+
+                bottom.appendChild(label);
+
+                bottom.appendChild(button);
+
+
+                card.appendChild(image);
+
+                card.appendChild(title);
+
+                card.appendChild(artist);
+
+                card.appendChild(bottom);
+
+                container.appendChild(card);
+
+            });
+
+        }
+
+
+        // PLAY SELECTED SONG
+        async function playSong(index) {
+
+            if (index < 0 || index >= musics.length) return;
+
+            currentIndex = index;
+
+            const song = musics[index];
+
+            if (!song.uri) {
+
+                alert("Song URL is not available!");
+
+                return;
+
+            }
+
+            // SET AUDIO SOURCE
+            audio.src = song.uri;
+
+            audio.load();
+
+
+            // UPDATE SONG DETAILS
+            document.getElementById("currentTitle").innerText =
+                song.title || "Unknown Song";
+
+            document.getElementById("currentArtist").innerText =
+                song.artist?.username || "Unknown Artist";
+
+
+            // UPDATE CURRENT IMAGE
+            document.getElementById("currentImage").src =
+                song.image || "https://placehold.co/100x100?text=Melody";
+
+
+            renderMusic();
+
+            try {
+
+                await audio.play();
+
+            } catch (error) {
+
+                console.error("Playback error:", error);
+
+                message.innerText = "Unable to play this song. Check its audio URL.";
+
+            }
+
+        }
+
+
+        // PLAY / PAUSE
+        async function togglePlay() {
+
+            if (currentIndex === -1) {
+
+                if (musics.length > 0) {
+
+                    await playSong(0);
+
+                }
+
+                return;
+
+            }
+
+            if (audio.paused) {
+
+                try {
+
+                    await audio.play();
+
+                } catch (error) {
+
+                    console.error("Playback error:", error);
+
+                }
+
+            } else {
+
+                audio.pause();
+
+            }
+
+        }
+
+
+        // NEXT SONG
+        function nextSong() {
+
+            if (musics.length === 0) return;
+
+            let nextIndex = currentIndex + 1;
+
+            if (nextIndex >= musics.length) {
+
+                nextIndex = 0;
+
+            }
+
+            playSong(nextIndex);
+
+        }
+
+
+        // PREVIOUS SONG
+        function previousSong() {
+
+            if (musics.length === 0) return;
+
+            // RESTART CURRENT SONG IF PLAYED MORE THAN 3 SECONDS
+            if (audio.currentTime > 3) {
+
+                audio.currentTime = 0;
+
+                return;
+
+            }
+
+            let previousIndex = currentIndex - 1;
+
+            if (previousIndex < 0) {
+
+                previousIndex = musics.length - 1;
+
+            }
+
+            playSong(previousIndex);
+
+        }
+
+
+        // PLAY BUTTON UPDATE
+        audio.addEventListener("play", () => {
+
+            playPauseBtn.innerText = "Ⅱ";
+
+            renderMusic();
+
+        });
+
+
+        // PAUSE BUTTON UPDATE
+        audio.addEventListener("pause", () => {
+
+            playPauseBtn.innerText = "▶";
+
+            renderMusic();
+
+        });
+
+
+        // UPDATE PROGRESS BAR
+        audio.addEventListener("timeupdate", () => {
+
+            if (audio.duration && Number.isFinite(audio.duration)) {
+
+                progress.value =
+                    (audio.currentTime / audio.duration) * 100;
+
+                document.getElementById("currentTime").innerText =
+                    formatTime(audio.currentTime);
+
+            }
+
+        });
+
+
+        // SONG DURATION
+        audio.addEventListener("loadedmetadata", () => {
+
+            document.getElementById("duration").innerText =
+                formatTime(audio.duration);
+
+        });
+
+
+        // SEEK FORWARD / BACKWARD
+        progress.addEventListener("input", () => {
+
+            if (audio.duration && Number.isFinite(audio.duration)) {
+
+                audio.currentTime =
+                    (progress.value / 100) * audio.duration;
+
+            }
+
+        });
+
+
+        // CURRENT IMAGE CLICK
+        currentImage.style.cursor = "zoom-in";
+
+        currentImage.addEventListener("click", () => {
+
+            if (currentImage.src) {
+
+                openImageModal(
+                    currentImage.src,
+                    document.getElementById("currentTitle").innerText,
+                    document.getElementById("currentArtist").innerText
+                );
+
+            }
+
+        });
+
+
+        // DEFAULT VOLUME
+        audio.volume = 0.8;
+
+
+        // VOLUME CONTROL
+        volume.addEventListener("input", () => {
+
+            audio.volume = Number(volume.value);
+
+        });
+
+
+        // AUTO PLAY NEXT SONG WHEN CURRENT SONG ENDS
+        audio.addEventListener("ended", () => {
+
+            nextSong();
+
+        });
+
+
+        // AUDIO ERROR
+        audio.addEventListener("error", () => {
+
+            console.error("Audio loading failed:", audio.src);
+
+        });
+
+
+        // OPEN FULL SCREEN COVER IMAGE
+        function openImageModal(imageUrl, title, artistName) {
+
+            const modal = document.getElementById("imageModal");
+
+            document.getElementById("largeImage").src = imageUrl;
+
+            document.getElementById("modalCaption").innerText =
+                title || "Music Cover";
+
+            document.getElementById("modalArtist").innerText =
+                artistName || "Melody Music Collection";
+
+            modal.classList.add("active");
+
+            modal.setAttribute("aria-hidden", "false");
+
+            document.body.style.overflow = "hidden";
+
+        }
+
+
+        // CLOSE FULL SCREEN COVER IMAGE
+        function closeImageModal() {
+
+            const modal = document.getElementById("imageModal");
+
+            modal.classList.remove("active");
+
+            modal.setAttribute("aria-hidden", "true");
+
+            document.body.style.overflow = "";
+
+        }
+
+
+        // CLOSE BUTTON
+        document.getElementById("closeImageModal")
+            .addEventListener("click", closeImageModal);
+
+
+        // OUTSIDE CLICK
+        document.getElementById("imageModal")
+            .addEventListener("click", (event) => {
+
+                if (event.target.id === "imageModal") {
+
+                    closeImageModal();
+
+                }
+
+            });
+
+
+        // ESCAPE KEY
+        document.addEventListener("keydown", (event) => {
+
+            if (event.key === "Escape") {
+
+                closeImageModal();
+
+            }
+
+        });
+
+
+        // INITIAL LOAD
+        getAllMusic();
+
+    </script>
+
+</body>
+
+</html>
