@@ -1,7 +1,16 @@
 const jwt = require("jsonwebtoken");
 
+function extractToken(req) {
+  if (req.cookies?.token) return req.cookies.token;
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    return authHeader.slice(7).trim();
+  }
+  return null;
+}
+
 async function authArtist(req, res, next) {
-  const token = req.cookies.token;
+  const token = extractToken(req);
 
   if (!token) {
     return res.status(401).json({ message: "Unauthorised" });
@@ -23,7 +32,7 @@ async function authArtist(req, res, next) {
 }
 
 async function authUser(req, res, next) {
-  const token = req.cookies.token;
+  const token = extractToken(req);
 
   if (!token) {
     return res.status(401).json({
